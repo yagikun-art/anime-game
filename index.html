@@ -1,0 +1,204 @@
+
+html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>運命のアニメ推薦</title>
+<style>
+  body {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS Mincho", serif;
+    background: linear-gradient(135deg, #f5e6d3 0%, #e8d5c4 100%);
+    color: #4a3c2a;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: rgba(255, 252, 245, 0.95);
+    border: 1px solid #d4c4b0;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 8px 32px rgba(74, 60, 42, 0.1);
+  }
+  h1 { text-align: center; font-weight: normal; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .subtitle { text-align: center; font-size: 0.95em; color: #7a6a5a; margin-bottom: 8px; }
+  .hint { text-align: center; font-size: 0.85em; color: #9a8a7a; margin-bottom: 25px; }
+  .genres { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 25px; }
+  .genres label {
+    background: #f0e6d8;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    border: 1px solid #e0d0c0;
+    transition: all 0.2s;
+  }
+  .genres label:hover, .genres input:checked + span { background: #d4c4b0; color: #3a2c1a; }
+  .genres input { display: none; }
+  button {
+    display: block;
+    margin: 20px auto;
+    padding: 12px 40px;
+    font-size: 1.1em;
+    background: #8b7355;
+    color: #fff;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  button:hover { background: #6b5a45; }
+  button:disabled { background: #c0b0a0; cursor: not-allowed; }
+  .result {
+    display: none;
+    margin-top: 30px;
+    padding: 25px;
+    background: #fffaf5;
+    border: 1px solid #e8d8c8;
+    border-radius: 10px;
+    text-align: center;
+    animation: fadeIn 0.8s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .result h2 { margin: 0 0 10px 0; font-size: 1.6em; color: #5a4a3a; }
+  .genres-tag { color: #8b7355; margin: 10px 0; font-size: 0.95em; }
+  .desc { line-height: 1.7; margin: 15px 0; }
+  .match { font-size: 0.85em; color: #a08060; margin-top: 8px; }
+  .share { margin-top: 20px; padding: 8px 20px; background: #a08060; font-size: 0.95em; }
+  .note { text-align: center; font-size: 0.85em; color: #9a8a7a; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>運命のアニメ推薦</h1>
+  <p class="subtitle">好きな雰囲気を最大5つ選んでください</p>
+  <p class="hint">選んだ数が多いほど、好みに寄り添った作品が出やすくなります</p>
+  
+  <div class="genres" id="genreBox"></div>
+  
+  <button id="spinBtn" onclick="findAnime()">運命を回す</button>
+  
+  <div class="result" id="result">
+    <h2 id="title"></h2>
+    <div class="genres-tag" id="genres"></div>
+    <div class="desc" id="desc"></div>
+    <div class="match" id="match"></div>
+    <button class="share" onclick="shareResult()">Xで共有する</button>
+  </div>
+  
+  <p class="note">※ 楽しみのための簡易推薦です。実際の視聴は公式配信などでお楽しみください。</p>
+</div>
+
+<script>
+const animes = [
+  {title: "葬送のフリーレン", genres: ["ファンタジー", "ドラマ", "冒険"], desc: "魔王を倒した後の、エルフの魔法使いの静かな旅。余韻と温かさが心に残る作品です。"},
+  {title: "進撃の巨人", genres: ["アクション", "ドラマ", "サスペンス"], desc: "巨人との戦いを通じて描かれる、自由と絶望、そして人間の業の物語。"},
+  {title: "鬼滅の刃", genres: ["アクション", "ファンタジー", "ドラマ"], desc: "鬼を討つ少年と仲間たちの、絆と成長を描いた熱い物語。"},
+  {title: "SPY×FAMILY", genres: ["コメディ", "アクション", "日常"], desc: "偽装家族のスパイ一家が繰り広げる、ほのぼのと緊張の入り混じった日常。"},
+  {title: "チェンソーマン", genres: ["アクション", "ホラー", "ドラマ"], desc: "悪魔と契約した少年の、過激で心を揺さぶる現代的な物語。"},
+  {title: "ヴァイオレット・エヴァーガーデン", genres: ["ドラマ", "ファンタジー", "日常"], desc: "自動手記人形の少女が、言葉と感情を学んでいく美しい物語。"},
+  {title: "呪術廻戦", genres: ["アクション", "ファンタジー", "ホラー"], desc: "呪霊と呪術師の戦いを描く、現代ファンタジー。"},
+  {title: "リコリス・リコイル", genres: ["アクション", "日常", "コメディ"], desc: "少女たちの日常と任務が交差する、軽快で熱い物語。"},
+  {title: "【推しの子】", genres: ["ドラマ", "ミステリー", "音楽"], desc: "芸能界の光と影を鋭く描いた、話題の作品。"},
+  {title: "薬屋のひとりごと", genres: ["ミステリー", "ドラマ", "歴史"], desc: "後宮で謎を解く薬師の少女の、知的で魅力的な物語。"},
+  {title: "鋼の錬金術師 FULLMETAL ALCHEMIST", genres: ["アクション", "ファンタジー", "ドラマ"], desc: "等価交換の原理のもとで描かれる、兄弟の旅と成長。"},
+  {title: "コードギアス 反逆のルルーシュ", genres: ["アクション", "SF", "ドラマ"], desc: "ギアスを手にした少年が世界を変えようとする物語。"},
+  {title: "化物語", genres: ["ミステリー", "ドラマ", "日常"], desc: "奇妙な現象と少女たちの、独特な語り口で紡がれる物語。"},
+  {title: "響け！ユーフォニアム", genres: ["音楽", "日常", "ドラマ"], desc: "吹奏楽部の少女たちの、成長と音楽の物語。"},
+  {title: "ゆるキャン△", genres: ["日常", "コメディ", "癒し"], desc: "ゆるいキャンプを通じた、心がほっこりする日常もの。"},
+  {title: "ぼっち・ざ・ろっく！", genres: ["音楽", "コメディ", "日常"], desc: "ぼっちな少女がバンドを通じて成長する、熱くて可愛い物語。"},
+  {title: "サイバーパンク エッジランナーズ", genres: ["アクション", "SF", "ドラマ"], desc: "近未来都市を生きる少年少女の、激しくも美しい物語。"},
+  {title: "シュタインズ・ゲート", genres: ["SF", "サスペンス", "ドラマ"], desc: "タイムリープをめぐる、緻密で心を揺さぶる物語。"},
+  {title: "Re:ゼロから始める異世界生活", genres: ["ファンタジー", "サスペンス", "ドラマ"], desc: "死に戻りを繰り返す少年の、過酷で美しい物語。"},
+  {title: "オーバーロード", genres: ["ファンタジー", "アクション", "異世界"], desc: "最強の魔王として異世界を生きる、圧倒的な物語。"},
+  {title: "この素晴らしい世界に祝福を！", genres: ["ファンタジー", "コメディ", "異世界"], desc: "残念な仲間たちと繰り広げる、爆笑の異世界もの。"},
+  {title: "無職転生", genres: ["ファンタジー", "異世界", "ドラマ"], desc: "前世の後悔を背負い、異世界で生き直す物語。"},
+  {title: "転生したらスライムだった件", genres: ["ファンタジー", "異世界", "コメディ"], desc: "スライムに転生した男の、国造り物語。"},
+  {title: "僕のヒーローアカデミア", genres: ["アクション", "スーパーヒーロー", "コメディ"], desc: "個性を持つ少年たちの、ヒーローを目指す物語。"},
+  {title: "ONE PIECE", genres: ["アクション", "冒険", "コメディ"], desc: "海賊王を目指す少年と仲間たちの、壮大な冒険。"},
+  {title: "NARUTO", genres: ["アクション", "忍者", "ドラマ"], desc: "忍者の里で成長する少年の物語。"},
+  {title: "BLEACH", genres: ["アクション", "ファンタジー", "ドラマ"], desc: "死神代行となった少年の戦い。"},
+  {title: "五等分の花嫁", genres: ["恋愛", "コメディ", "日常"], desc: "五つ子との、賑やかで甘い学園ラブコメ。"},
+  {title: "かぐや様は告らせたい", genres: ["恋愛", "コメディ", "日常"], desc: "プライドの高い二人の、頭脳戦ラブコメ。"},
+  {title: "ホリミヤ", genres: ["恋愛", "日常", "コメディ"], desc: "表と裏を持つ二人の、ほのぼのラブストーリー。"},
+  {title: "四月は君の嘘", genres: ["音楽", "ドラマ", "恋愛"], desc: "ピアノとバイオリンが交差する、切ない青春物語。"},
+  {title: "君の名は。", genres: ["ドラマ", "ファンタジー", "恋愛"], desc: "入れ替わりを通じて結ばれる、美しい物語。"},
+  {title: "天気の子", genres: ["ドラマ", "ファンタジー", "恋愛"], desc: "天候を操る少女と少年の物語。"},
+  {title: "すずめの戸締まり", genres: ["ドラマ", "ファンタジー", "冒険"], desc: "扉を閉める少女の、壮大で温かい旅。"},
+  {title: "メイドインアビス", genres: ["ファンタジー", "冒険", "ホラー"], desc: "深淵を目指す少女の、過酷で美しい冒険。"},
+  {title: "約束のネバーランド", genres: ["サスペンス", "ドラマ", "ファンタジー"], desc: "孤児院の秘密を知った子供たちの脱出劇。"},
+  {title: "東京喰種", genres: ["アクション", "ホラー", "ドラマ"], desc: "人間と喰種の狭間で揺れる青年の物語。"},
+  {title: "デスノート", genres: ["サスペンス", "ドラマ", "ミステリー"], desc: "ノートを手にした少年と刑事の、頭脳戦。"},
+  {title: "PSYCHO-PASS", genres: ["SF", "サスペンス", "アクション"], desc: "犯罪係数を測る社会で生きる人々の物語。"},
+  {title: "エヴァンゲリオン", genres: ["SF", "メカ", "ドラマ"], desc: "使徒と戦う少年少女たちの、心の物語。"},
+  {title: "涼宮ハルヒの憂鬱", genres: ["コメディ", "SF", "日常"], desc: "不思議な少女と繰り広げる、奇妙な日常。"},
+  {title: "けいおん！", genres: ["日常", "音楽", "コメディ"], desc: "軽音部の少女たちの、ほのぼの日常。"},
+  {title: "ラブライブ！", genres: ["音楽", "日常", "アイドル"], desc: "スクールアイドルを目指す少女たちの物語。"}
+];
+
+const allGenres = [...new Set(animes.flatMap(a => a.genres))].sort();
+let lastPick = null;
+
+function initGenres() {
+  const box = document.getElementById("genreBox");
+  allGenres.forEach(g => {
+    const label = document.createElement("label");
+    label.innerHTML = `<input type="checkbox" value="${g}" onchange="limitCheck(this)"><span>${g}</span>`;
+    box.appendChild(label);
+  });
+}
+
+function limitCheck(checkbox) {
+  const checked = document.querySelectorAll("#genreBox input:checked");
+  if (checked.length > 5) {
+    checkbox.checked = false;
+    alert("ジャンルは最大5つまでです");
+  }
+}
+
+function findAnime() {
+  const selected = Array.from(document.querySelectorAll("#genreBox input:checked")).map(i => i.value);
+  
+  let scored = animes.map(a => {
+    const matchCount = selected.filter(g => a.genres.includes(g)).length;
+    return { ...a, matchCount };
+  });
+
+  // 一致数が多いものを優先。一致0でも最低限出す
+  scored.sort((a, b) => b.matchCount - a.matchCount);
+  
+  // 上位（一致数が高いもの）からランダムに選ぶ。少し幅を持たせる
+  const maxMatch = scored[0].matchCount;
+  const topCandidates = scored.filter(a => a.matchCount >= Math.max(0, maxMatch - 1));
+  
+  // 前回と同じものは避けやすいように
+  let candidates = topCandidates.filter(a => a.title !== lastPick);
+  if (candidates.length === 0) candidates = topCandidates;
+  
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  lastPick = pick.title;
+
+  document.getElementById("title").textContent = pick.title;
+  document.getElementById("genres").textContent = pick.genres.join(" ／ ");
+  document.getElementById("desc").textContent = pick.desc;
+  document.getElementById("match").textContent = selected.length > 0 
+    ? `選んだジャンルと ${pick.matchCount} つ一致しています` 
+    : "全体からランダムに選びました";
+  document.getElementById("result").style.display = "block";
+  document.getElementById("result").scrollIntoView({ behavior: "smooth" });
+}
+
+function shareResult() {
+  const title = document.getElementById("title").textContent;
+  const text = `運命のアニメは「${title}」でした！\n#運命のアニメ推薦`;
+  const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank");
+}
+
+initGenres();
+</script>
+</body>
+</html>
